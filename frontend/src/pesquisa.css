@@ -1,0 +1,88 @@
+.pesquisa {
+  color-scheme: dark;
+  --cor-fundo: #11171e;
+  --cor-superficie: #161e27;
+  --cor-superficie-suave: #19232e;
+  --cor-realce: #202e3d;
+  --cor-borda: #344251;
+  --cor-borda-forte: #5a6b7e;
+  --cor-texto: #eef4fb;
+  --cor-texto-suave: #c2cedc;
+  --cor-texto-fraco: #a8b8c9;
+  --cor-primaria: #2163a5;
+  --cor-primaria-forte: #285d90;
+  --cor-primaria-fundo: #20384f;
+  --cor-link: #8fcaff;
+  --cor-foco: #9dd3ff;
+  --cor-perigo: #ffabab;
+  --cor-perigo-fundo: #402529;
+  --cor-sucesso: #a6e2be;
+  --cor-sucesso-fundo: #223b33;
+  --cor-alerta: #f7cf8b;
+  --cor-alerta-fundo: #42351e;
+  --pesquisa-fundo: var(--cor-fundo);
+  --pesquisa-superficie: var(--cor-superficie);
+  --pesquisa-borda: var(--cor-borda);
+  --pesquisa-texto: var(--cor-texto);
+  --pesquisa-suave: var(--cor-texto-suave);
+  --pesquisa-azul: var(--cor-link);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  min-height: 100dvh;
+}
+.pesquisa__topo, .pesquisa__nav {
+  padding-inline: clamp(1rem, 4vw, 4rem);
+  border-bottom: 1px solid var(--cor-borda);
+}
+.pesquisa__topo {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: .75rem;
+  background: var(--cor-superficie);
+}
+.pesquisa__topo .marca { color: var(--cor-texto); font-size: 1.4rem; }
+.pesquisa__descricao { border-left: 1px solid var(--cor-borda); padding-left: 1.25rem; color: var(--cor-texto-suave); }
+.pesquisa__topo .usuario { margin: 0 0 0 auto; border: 0; padding: 0; }
+.pesquisa__nav { display: flex; flex-wrap: wrap; gap: .125rem .75rem; }
+.pesquisa__nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 3.5rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding-inline: .6rem;
+  background: transparent;
+  color: var(--cor-texto-suave);
+}
+.pesquisa__nav button:hover { background: var(--cor-realce); }
+.pesquisa__nav button[aria-current="page"] { color: var(--cor-link); border-bottom-color: var(--cor-link); }
+.pesquisa .conteudo { width: 100%; max-width: 112rem; margin-inline: auto; padding: 2rem clamp(1rem, 4vw, 4rem); min-width: 0; }
+.pesquisa .pesquisa__menu { display: none; }
+.pesquisa :focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 3px; }
+.pesquisa ::selection { background: #325e89; color: #fff; }
+.pesquisa__cabecalho { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.pesquisa__cabecalho h1 { margin: 0; }
+.pesquisa__cabecalho button, .pesquisa__filtros button { display: inline-flex; align-items: center; gap: .45rem; }
+.pesquisa__filtros { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.pesquisa__filtros > :first-child { flex: 1 1 15rem; }
+.pesquisa__filtros .projeto-form__campo { min-width: 0; }
+.pesquisa__total { color: var(--cor-texto-suave); text-align: end; margin-block: .75rem; }
+.pesquisa .pesquisa__tabela { max-width: 100%; border: 1px solid var(--cor-borda); border-radius: var(--raio-painel); overflow-x: auto; }
+.pesquisa__tabela th, .pesquisa__tabela td { padding: .8rem 1rem; overflow-wrap: anywhere; }
+.pesquisa__tabela th { white-space: nowrap; }
+.pesquisa__tabela .abas { margin: 0; }
+.pesquisa__tabela td:has(.abas) { min-width: 9rem; }
+.pesquisa__situacao { display: inline-block; padding: .15rem .5rem; border-radius: .3rem; white-space: nowrap; color: var(--cor-texto-suave); background: var(--cor-realce); }
+.pesquisa__situacao[data-situacao="EM_ANDAMENTO"] { color: var(--cor-link); background: var(--cor-primaria-fundo); }
+.pesquisa__situacao[data-situacao="CONCLUIDO"] { color: var(--cor-sucesso); background: var(--cor-sucesso-fundo); }
+@media (max-width: 850px) {
+  .pesquisa .pesquisa__menu { display: inline-grid; flex: 0 0 auto; }
+  .pesquisa__descricao { display: none; }
+  .pesquisa__topo { gap: .65rem; }
+  .pesquisa__topo .usuario__dados { display: none; }
+  .pesquisa__nav { display: none; }
+  .pesquisa[data-menu="aberto"] .pesquisa__nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: .5rem; }
+}

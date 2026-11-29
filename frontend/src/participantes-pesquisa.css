@@ -1,0 +1,34 @@
+.participantes-pesquisa { display: grid; gap: 1.25rem; }
+.participantes-pesquisa__cabecalho,
+.participantes-pesquisa__identidade,
+.participantes-pesquisa__filtros,
+.participantes-pesquisa__pessoa,
+.participantes-pesquisa__acoes { display: flex; align-items: center; gap: .75rem; }
+.participantes-pesquisa__cabecalho { justify-content: space-between; flex-wrap: wrap; }
+.participantes-pesquisa__identidade h1,
+.participantes-pesquisa__identidade p,
+.participantes-pesquisa__filtros p { margin: 0; }
+.participantes-pesquisa__identidade p { margin-top: .25rem; }
+.participantes-pesquisa__filtros { flex-wrap: wrap; }
+.participantes-pesquisa__filtros p { margin-inline-start: auto; }
+.participantes-pesquisa__busca { position: relative; flex: 1 1 19rem; }
+.participantes-pesquisa__busca svg { position: absolute; inset-inline-start: .75rem; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.participantes-pesquisa__busca input { width: 100%; padding-inline-start: 2.25rem; }
+.participantes-pesquisa__tabela { border: 1px solid var(--cor-borda-forte); border-radius: var(--raio-controle); overflow-x: auto; }
+.participantes-pesquisa__tabela table { width: 100%; border-collapse: collapse; text-align: left; }
+.participantes-pesquisa__tabela th,
+.participantes-pesquisa__tabela td { padding: .65rem .9rem; border-bottom: 1px solid var(--cor-borda-forte); vertical-align: middle; }
+.participantes-pesquisa__tabela thead { background: var(--cor-superficie); }
+.participantes-pesquisa__tabela tr:last-child > :is(td, th) { border-bottom: 0; }
+.participantes-pesquisa__pessoa { min-width: 14rem; }
+.participantes-pesquisa__simbolo,
+.participantes-pesquisa__iniciais,
+.participantes-pesquisa__categoria { background: var(--cor-realce); border-radius: var(--raio-controle); }
+.participantes-pesquisa__simbolo,
+.participantes-pesquisa__iniciais { flex: none; display: grid; place-items: center; }
+.participantes-pesquisa__simbolo { width: 3rem; height: 3rem; }
+.participantes-pesquisa__iniciais { width: 2rem; height: 2rem; font-size: .75rem; }
+.participantes-pesquisa__categoria { display: inline-block; padding: .2rem .5rem; white-space: nowrap; }
+.participantes-pesquisa__acoes { gap: .25rem; }
+.participantes-pesquisa__acoes button { display: grid; place-items: center; padding: .4rem; border-color: transparent; background: transparent; }
+.participantes-pesquisa__acoes button:hover:not(:disabled) { background: var(--cor-realce); }

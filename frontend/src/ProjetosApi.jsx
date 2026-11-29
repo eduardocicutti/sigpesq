@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   IconBuildingBank, IconCoins, IconEye, IconEyeOff, IconFlask2, IconFolders,
-  IconHistory, IconLayoutDashboard, IconLogout, IconMenu2, IconReportAnalytics,
+  IconHistory, IconLayoutDashboard, IconLogout, IconMenu2, IconPlus, IconReportAnalytics, IconSearch,
   IconUsers, IconX,
 } from '@tabler/icons-react'
 import ProjetoForm from './ProjetoForm.jsx'
+import PainelPesquisa from './PainelPesquisa.jsx'
+import ListaParticipantes from './ListaParticipantes.jsx'
 import { requisicao } from './services/api.js'
 import { CampoCpf, CampoValor } from './Campos.jsx'
 import { situacoes } from './services/projetos.js'
 import { funcoesEquipe } from './services/projetos.js'
 import './sigpesq.css'
+import './pesquisa.css'
 
 const caminhoAtual = () => location.pathname + location.search
 const dataLocal = data => data ? data.split('-').reverse().join('/') : 'Em aberto'
@@ -100,6 +103,7 @@ export default function ProjetosApi() {
 
 function AreaProjetos({ usuario, sair }) {
   const [menuAberto, setMenuAberto] = useState(false)
+  const menuBotao = useRef(null)
   const [rota, setRota] = useState(caminhoAtual)
   const [erro, setErro] = useState('')
   useEffect(() => {
@@ -136,36 +140,52 @@ function AreaProjetos({ usuario, sair }) {
   const atual = painel ? '/' : lista || novo || detalhe ? '/projetos' : path
   const nome = usuario.nomeParticipante || usuario.login
   const iniciais = nome.split(/[.\s]+/).filter(Boolean).slice(0,2).map(p => p[0].toUpperCase()).join('')
-  return <div className="app" data-menu={menuAberto ? 'aberto' : undefined} onKeyDown={evento => {
-    if (evento.key === 'Escape') setMenuAberto(false)
+  return <div className="pesquisa" data-menu={menuAberto ? 'aberto' : undefined} onKeyDown={evento => {
+    if (evento.key === 'Escape' && menuAberto) {
+      setMenuAberto(false)
+      menuBotao.current?.focus()
+    }
   }}>
-    <header className="barra-movel">
-      <button className="botao-icone" aria-label="Abrir menu" aria-controls="menu-lateral" aria-expanded={menuAberto} onClick={() => setMenuAberto(true)}><IconMenu2 size={20} aria-hidden="true"/></button>
-      <span className="marca"><Marca/></span>
-    </header>
-    <aside id="menu-lateral" className="lateral"><div className="lateral__topo">
+    <header className="pesquisa__topo">
+      <button ref={menuBotao} className="botao-icone pesquisa__menu" aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'} aria-controls="menu-pesquisa" aria-expanded={menuAberto} onClick={() => setMenuAberto(!menuAberto)}>{menuAberto ? <IconX size={20} aria-hidden="true"/> : <IconMenu2 size={20} aria-hidden="true"/>}</button>
       <button className="marca" onClick={() => navegar('/')}><Marca/></button>
-      <button className="botao-icone lateral__fechar" aria-label="Fechar menu" onClick={() => setMenuAberto(false)}><IconX size={20} aria-hidden="true"/></button>
-    </div><nav aria-label="Navegação principal"><div className="menu__grupo">
-      {destinos.filter(([, , , perfis]) => !perfis || perfis.includes(usuario.perfil)).map(([url, rotulo, Icone]) =>
-        <button key={url} aria-current={atual === url ? 'page' : undefined} onClick={() => navegar(url)}><Icone size={18} stroke={1.6} aria-hidden="true"/>{rotulo}</button>)}
-    </div></nav><div className="usuario">
+      <span className="pesquisa__descricao">Sistema de Gestão de Pesquisas</span>
+      <div className="usuario">
       <span className="usuario__iniciais" aria-hidden="true">{iniciais}</span>
       <div className="usuario__dados"><p className="usuario__nome">{nome}</p><p className="usuario__perfil">{usuario.perfil}</p></div>
       <button className="botao-icone" onClick={encerrar} aria-label="Sair" title="Sair"><IconLogout size={18} aria-hidden="true"/><span hidden>Sair</span></button>
-    </div></aside><div className="cortina" aria-hidden="true" onClick={() => setMenuAberto(false)}/>
+      </div>
+    </header>
+    <nav id="menu-pesquisa" className="pesquisa__nav" aria-label="Navegação principal">
+      {destinos.filter(([, , , perfis]) => !perfis || perfis.includes(usuario.perfil)).map(([url, rotulo, Icone]) =>
+        <button key={url} aria-current={atual === url ? 'page' : undefined} onClick={() => navegar(url)}><Icone size={20} stroke={1.6} aria-hidden="true"/>{rotulo}</button>)}
+    </nav>
     {painel ? <PainelApi usuario={usuario} navegar={navegar}/> :
     path === '/producoes' ? <ProducoesApi usuario={usuario}/> :
     path === '/financiamentos' ? <FinanciamentosApi admin={usuario.perfil === 'Administrador'}/> :
     relatorio ? <RelatoriosApi key={path} auditoria={path === '/auditoria'} perfil={usuario.perfil}/> :
     cadastro ? <CadastrosApi key={cadastro} modulo={cadastro} admin={usuario.perfil === 'Administrador'} /> :
-    <main className="conteudo"><h1>{titulo}</h1>{erro && <p role="alert">{erro}</p>}
-    {lista ? <section className="cartao">
-      {criar && <button className="primario" onClick={() => navegar('/projetos/novo')}>Novo projeto</button>}
-      <form key={params.get('busca') ?? ''} className="filtro" onSubmit={e => {
-        e.preventDefault(); const busca = String(new FormData(e.currentTarget).get('busca')).trim()
-        navegar('/projetos?' + new URLSearchParams(busca ? {busca} : {}))
-      }}><label htmlFor="busca">Título ou código</label><input id="busca" name="busca" type="search" defaultValue={params.get('busca') ?? ''}/><button>Buscar</button></form>
+    <main className="conteudo">
+    <div className="pesquisa__cabecalho"><h1>{titulo}</h1>
+      {lista && criar && <button className="primario" onClick={() => navegar('/projetos/novo')}><IconPlus size={18} aria-hidden="true"/>Novo projeto</button>}
+    </div>{erro && <p role="alert">{erro}</p>}
+    {lista ? <section aria-label="Lista de projetos">
+      <form key={JSON.stringify([params.get('busca'),params.get('situacao')])} className="pesquisa__filtros" onSubmit={e => {
+        e.preventDefault()
+        const filtros = new URLSearchParams()
+        for (const [campo,valor] of new FormData(e.currentTarget)) {
+          if (valor.trim()) filtros.set(campo,valor.trim())
+        }
+        navegar(filtros.size ? '/projetos?' + filtros : '/projetos')
+      }}>
+        <div className="projeto-form__campo"><label htmlFor="busca">Título ou código</label><input id="busca" name="busca" type="search" defaultValue={params.get('busca') ?? ''}/></div>
+        <div className="projeto-form__campo"><label htmlFor="situacao-filtro">Situação</label><select id="situacao-filtro" name="situacao" defaultValue={params.get('situacao') ?? ''}>
+          <option value="">Todas as situações</option>
+          {Object.entries(situacoes).map(([codigo,rotulo]) => <option key={codigo} value={codigo}>{rotulo}</option>)}
+        </select></div>
+        <button type="submit"><IconSearch size={18} aria-hidden="true"/>Buscar</button>
+        {(params.has('busca') || params.has('situacao')) && <button type="button" onClick={() => navegar('/projetos')}>Limpar filtros</button>}
+      </form>
       {consulta.json ? <Lista resposta={consulta.json} abrir={codigo => navegar('/projetos/' + encodeURIComponent(codigo))} paginar={pagina => {
         params.set('pagina', pagina); navegar('/projetos?' + params)
       }} /> : <Estado consulta={consulta}/>}
@@ -201,26 +221,9 @@ function AreaProjetos({ usuario, sair }) {
 
 function PainelApi({usuario,navegar}) {
   const consulta = useConsulta('/painel')
-  const dados = consulta.json?.dados
-  return <main className="conteudo"><h1>Painel</h1>
-    {usuario.perfil === 'Coordenador' && <p>Projetos sob sua coordenação.</p>}
-    <div className="abas">
-      <button onClick={() => navegar('/projetos')}>Ver projetos</button>
-      {['Administrador','Coordenador'].includes(usuario.perfil) && <button className="primario" onClick={() => navegar('/projetos/novo')}>Novo projeto</button>}
-    </div>
-    {!dados ? <Estado consulta={consulta}/> : <>
-      <section aria-labelledby="projetos-por-situacao"><h2 id="projetos-por-situacao">Projetos por situação</h2>
-        <div className="resumo">{Object.entries(situacoes).map(([codigo,rotulo]) => <div key={codigo}>
-          <span>{rotulo}</span><strong>{dados.situacoes[codigo] ?? 0}</strong>
-        </div>)}</div>
-      </section>
-      <section className="cartao"><h2>Próximos términos</h2><p>Até 10 projetos em andamento com término previsto nos próximos 90 dias.</p>
-        {!dados.proximos.length ? <p className="vazio">Nenhum projeto nesse período.</p> : <ul className="lista">{dados.proximos.map(p => <li key={p.idProjeto}>
-          <button className="link" onClick={() => navegar('/projetos/' + encodeURIComponent(p.codigo))}>{p.titulo}</button><span className="lista__meta">{dataLocal(p.dataTermino)}</span>
-        </li>)}</ul>}
-      </section>
-    </>}
-  </main>
+  return <PainelPesquisa dados={consulta.json?.dados} usuario={usuario} navegar={navegar}>
+    <Estado consulta={consulta}/>
+  </PainelPesquisa>
 }
 
 function ProducoesApi({usuario}) {
@@ -232,6 +235,13 @@ function ProducoesApi({usuario}) {
   const pessoas = useConsulta(item ? '/participantes' : null)
   const projetos = useConsulta(item ? '/projetos?idCoordenador=' + usuario.idParticipante + '&tamanho=100' : null)
   const [autores,setAutores] = useState([])
+  const [busca, setBusca] = useState('')
+  const [tipoFiltro, setTipoFiltro] = useState('')
+  const tipos = ['ARTIGO','CAPITULO_LIVRO','LIVRO','SOFTWARE','RELATORIO_TECNICO','OUTRO']
+  const rotulos = { ARTIGO:'Artigo', CAPITULO_LIVRO:'Capítulo de livro', LIVRO:'Livro', SOFTWARE:'Software', RELATORIO_TECNICO:'Relatório técnico', OUTRO:'Outro' }
+  const normalizar = valor => valor.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  const resultado = lista.json?.dados.filter(p => (!tipoFiltro || p.tipo === tipoFiltro)
+    && normalizar([p.titulo,p.meio,p.ano,...p.autores.map(a => a.nome),...p.projetos.map(v => v.codigo)].join(' ')).includes(normalizar(busca.trim())))
   function abrir(p) { setErro(''); setAutores(p?.autores?.map(a => a.participante) ?? []); editar(p) }
   async function gravar(method,id,dados) {
     setOcupado(true);setErro('')
@@ -241,9 +251,10 @@ function ProducoesApi({usuario}) {
     } catch (falha) { setErro(falha.message) }
     finally { setOcupado(false) }
   }
-  return <main className="conteudo"><h1>Produções</h1>
+  return <main className="conteudo"><div className="pesquisa__cabecalho"><h1>Produções</h1>
+    {mantenedor && <button className="primario" onClick={() => abrir({})} disabled={ocupado}>Nova produção</button>}
+    </div>
     {erro && <p role="alert">{erro}</p>}
-    {mantenedor && <button onClick={() => abrir({})} disabled={ocupado}>Nova produção</button>}
     {item && <section className="cartao">
       {(!pessoas.json || !projetos.json) ? <Estado consulta={!pessoas.json ? pessoas : projetos}/> :
         <form className="projeto-form" onSubmit={evento => {
@@ -254,7 +265,7 @@ function ProducoesApi({usuario}) {
           <fieldset disabled={ocupado} className="projeto-form__campos">
             <label className="projeto-form__campo">Título<input name="titulo" maxLength={250} defaultValue={item.titulo} required/></label>
             <label className="projeto-form__campo">Tipo<select name="tipo" defaultValue={item.tipo}>
-              {['ARTIGO','CAPITULO_LIVRO','LIVRO','SOFTWARE','RELATORIO_TECNICO','OUTRO'].map(t => <option key={t} value={t}>{t.replaceAll('_',' ')}</option>)}
+              {tipos.map(t => <option key={t} value={t}>{rotulos[t]}</option>)}
             </select></label>
             <label className="projeto-form__campo">Ano<input name="ano" type="number" min="1" max="65535" defaultValue={item.ano} required/></label>
             <label className="projeto-form__campo">Meio de divulgação<input name="meio" maxLength={200} defaultValue={item.meio} required/></label>
@@ -276,16 +287,24 @@ function ProducoesApi({usuario}) {
           </fieldset>
         </form>}
     </section>}
-    {!lista.json ? <Estado consulta={lista}/> : <section className="cartao">
-      {!lista.json.dados.length && <p>Nenhuma produção encontrada.</p>}
-      <ul>{lista.json.dados.map(p => <li key={p.id}><strong>{p.titulo}</strong> · {p.ano} · {p.meio}
-        <p>Projetos: {p.projetos.map(v => v.codigo).join(', ')}</p>
-        <p>Autores: {p.autores.map(a => a.nome).join(', ')}</p>
-        {mantenedor && p.projetos.length>0 && p.projetos.every(v => v.coordenador===usuario.idParticipante) && <div className="abas">
+    {!resultado ? <Estado consulta={lista}/> : <section aria-label="Lista de produções">
+      <div className="pesquisa__filtros">
+        <label className="projeto-form__campo">Buscar produção<input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Título, autor, ano ou projeto"/></label>
+        <label className="projeto-form__campo">Tipo<select value={tipoFiltro} onChange={e => setTipoFiltro(e.target.value)}>
+          <option value="">Todos os tipos</option>{tipos.map(t => <option key={t} value={t}>{rotulos[t]}</option>)}
+        </select></label>
+        <p role="status">{resultado.length} {resultado.length === 1 ? 'produção' : 'produções'}</p>
+      </div>
+      {!resultado.length ? <p className="vazio">Nenhuma produção encontrada.</p> :
+        <div className="tabela pesquisa__tabela" role="region" aria-label="Resultados de produções" tabIndex={0}><table>
+          <thead><tr><th scope="col">Produção</th><th scope="col">Tipo</th><th scope="col">Ano</th><th scope="col">Projetos</th><th scope="col">Autores</th>{mantenedor && <th scope="col">Ações</th>}</tr></thead>
+          <tbody>{resultado.map(p => <tr key={p.id}><td><strong>{p.titulo}</strong><br/>{p.meio}</td><td>{rotulos[p.tipo] ?? p.tipo}</td>
+            <td>{p.ano}</td><td>{p.projetos.map(v => v.codigo).join(', ')}</td><td>{p.autores.map(a => a.nome).join(', ')}</td>
+            {mantenedor && <td>{p.projetos.length>0 && p.projetos.every(v => v.coordenador===usuario.idParticipante) && <div className="abas">
           <button disabled={ocupado} onClick={() => abrir(p)}>Editar</button>
           <button disabled={ocupado} onClick={() => {if(window.confirm('Excluir esta produção?')) gravar('DELETE',p.id)}}>Excluir</button>
-        </div>}
-      </li>)}</ul>
+        </div>}</td>}
+      </tr>)}</tbody></table></div>}
     </section>}
   </main>
 }
@@ -298,6 +317,13 @@ function FinanciamentosApi({ admin }) {
   const [erro,setErro] = useState('')
   const [ocupado,setOcupado] = useState(false)
   const [versaoApoio,setVersaoApoio] = useState(0)
+  const [busca, setBusca] = useState('')
+  const [fomento, setFomento] = useState('')
+  const tipos = ['BOLSA','AUXILIO','CONVENIO','OUTRO']
+  const rotulos = { BOLSA:'Bolsa', AUXILIO:'Auxílio', CONVENIO:'Convênio', OUTRO:'Outro' }
+  const normalizar = valor => valor.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  const resultado = lista.json?.dados.filter(f => (!fomento || f.tipoFomento === fomento)
+    && normalizar(f.agencia + ' ' + f.id).includes(normalizar(busca.trim())))
   const caminho = selecionado ? '/financiamentos/' + selecionado + '/apoios' : null
   const apoios = useConsulta(caminho)
   async function gravar(url, method, dados) {
@@ -311,9 +337,10 @@ function FinanciamentosApi({ admin }) {
     } catch (falha) { setErro(falha.message); return false }
     finally { setOcupado(false) }
   }
-  return <main className="conteudo"><h1>Financiamentos</h1>
+  return <main className="conteudo"><div className="pesquisa__cabecalho"><h1>Financiamentos</h1>
+    {admin && <button className="primario" disabled={ocupado} onClick={() => setEditar({})}>Novo financiamento</button>}
+    </div>
     {erro && <p role="alert">{erro}</p>}
-    {admin && <button disabled={ocupado} onClick={() => setEditar({})}>Novo financiamento</button>}
     {editar && (agencias.json ? <form className="cartao projeto-form" key={editar.id ?? 'novo'} onSubmit={e => {
       e.preventDefault()
       gravar('/financiamentos' + (editar.id ? '/' + editar.id : ''),editar.id ? 'PATCH' : 'POST',Object.fromEntries(new FormData(e.currentTarget)))
@@ -322,24 +349,33 @@ function FinanciamentosApi({ admin }) {
         <option value="">Selecione</option>{agencias.json.dados.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
       </select></label>
       <label className="projeto-form__campo">Fomento<select name="tipoFomento" defaultValue={editar.tipoFomento ?? 'BOLSA'}>
-        {['BOLSA','AUXILIO','CONVENIO','OUTRO'].map(t => <option key={t}>{t}</option>)}
+        {tipos.map(t => <option key={t} value={t}>{rotulos[t]}</option>)}
       </select></label>
       <CampoValor nome="valorTotal" rotulo="Valor total" valor={editar.valorTotal}/>
       <label className="projeto-form__campo">Início<input name="dataInicioVigencia" type="date" defaultValue={editar.dataInicioVigencia} required/></label>
       <label className="projeto-form__campo">Fim<input name="dataFimVigencia" type="date" defaultValue={editar.dataFimVigencia} required/></label>
       <button type="button" onClick={() => setEditar(null)}>Cancelar</button><button className="primario">Salvar financiamento</button>
     </fieldset></form> : <Estado consulta={agencias}/>)}
-    {!lista.json ? <Estado consulta={lista}/> : <section className="cartao">
-      {lista.json.dados.length === 0 && <p>Nenhum financiamento encontrado.</p>}
-      <ul>{lista.json.dados.map(f => <li key={f.id}>
-        <strong>{f.agencia}</strong> · {f.tipoFomento} · Total R$ {String(f.valorTotal).replace('.',',')} · Saldo R$ {String(f.saldo).replace('.',',')} · {dataLocal(f.dataInicioVigencia)} a {dataLocal(f.dataFimVigencia)}
-        <div className="abas">
+    {!resultado ? <Estado consulta={lista}/> : <section aria-label="Lista de financiamentos">
+      <div className="pesquisa__filtros">
+        <label className="projeto-form__campo">Buscar financiamento<input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Agência ou identificador"/></label>
+        <label className="projeto-form__campo">Fomento<select value={fomento} onChange={e => setFomento(e.target.value)}>
+          <option value="">Todos os tipos</option>{tipos.map(t => <option key={t} value={t}>{rotulos[t]}</option>)}
+        </select></label>
+        <p role="status">{resultado.length} {resultado.length === 1 ? 'financiamento' : 'financiamentos'}</p>
+      </div>
+      {!resultado.length ? <p className="vazio">Nenhum financiamento encontrado.</p> :
+        <div className="tabela pesquisa__tabela" role="region" aria-label="Resultados de financiamentos" tabIndex={0}><table>
+          <thead><tr><th scope="col">Agência</th><th scope="col">Fomento</th><th scope="col">Total</th><th scope="col">Saldo</th><th scope="col">Vigência</th><th scope="col">Ações</th></tr></thead>
+          <tbody>{resultado.map(f => <tr key={f.id}><td><strong>{f.agencia}</strong></td><td>{rotulos[f.tipoFomento] ?? f.tipoFomento}</td>
+            <td>R$ {String(f.valorTotal).replace('.',',')}</td><td>Saldo R$ {String(f.saldo).replace('.',',')}</td><td>{dataLocal(f.dataInicioVigencia)} a {dataLocal(f.dataFimVigencia)}</td>
+        <td><div className="abas">
           <button onClick={() => selecionar(f.id)}>Ver apoios #{f.id}</button>
           {admin && <><button disabled={ocupado} onClick={() => setEditar(f)}>Editar</button>
             <button disabled={ocupado} onClick={() => {
               if (window.confirm('Excluir financiamento?')) gravar('/financiamentos/' + f.id,'DELETE').then(ok => {if (ok && selecionado === f.id) selecionar(null)})
             }}>Excluir</button></>}
-        </div></li>)}</ul>
+        </div></td></tr>)}</tbody></table></div>}
     </section>}
     {selecionado && <section className="cartao"><h2>Apoios do financiamento #{selecionado}</h2>
       {!apoios.json ? <Estado consulta={apoios}/> : <>
@@ -371,12 +407,23 @@ const nomesConsultas = {
 function RelatoriosApi({ auditoria, perfil }) {
   const [codigo, setCodigo] = useState('RF13')
   const [caminho, setCaminho] = useState(null)
+  const [buscaAuditoria, setBuscaAuditoria] = useState('')
   const consulta = useConsulta(auditoria ? '/auditoria' : caminho)
   const opcoes = Object.keys(nomesConsultas).filter(c =>
     perfil === 'Gestor' || ['RF13','RF14','RF15'].includes(c) || (c === 'RF16' && perfil === 'Administrador'))
   const dados = consulta.json?.dados
-  return <main className="conteudo"><h1>{auditoria ? 'Auditoria' : 'Consultas'}</h1>
-    {!auditoria && <form className="cartao projeto-form" onSubmit={evento => {
+  const termo = buscaAuditoria.trim().toLocaleLowerCase('pt-BR')
+  const linhas = auditoria && termo ? dados?.filter(item =>
+    Object.values(item).some(valor => String(valor ?? '').toLocaleLowerCase('pt-BR').includes(termo))) : dados
+  return <main className="conteudo">
+    <div className="pesquisa__cabecalho"><h1>{auditoria ? 'Auditoria' : 'Consultas'}</h1></div>
+    {auditoria && dados && <div className="pesquisa__filtros">
+      <label className="projeto-form__campo">Buscar eventos
+        <input type="search" placeholder="Usuário, tabela ou operação" value={buscaAuditoria} onChange={e => setBuscaAuditoria(e.target.value)}/>
+      </label>
+      {buscaAuditoria && <button type="button" onClick={() => setBuscaAuditoria('')}>Limpar filtros</button>}
+    </div>}
+    {!auditoria && <form className="pesquisa__filtros" onSubmit={evento => {
       evento.preventDefault()
       const filtros = new URLSearchParams([...new FormData(evento.currentTarget)].filter(([,v]) => v))
       const destino = '/consultas/' + codigo + '?' + filtros
@@ -386,7 +433,7 @@ function RelatoriosApi({ auditoria, perfil }) {
       <label className="projeto-form__campo">Consulta<select value={codigo} onChange={evento => {setCodigo(evento.target.value);setCaminho(null)}}>
         {opcoes.map(c => <option key={c} value={c}>{nomesConsultas[c]}</option>)}
       </select></label>
-      <div key={codigo}>
+      <div key={codigo} className="pesquisa__filtros">
         {['RF13','RF16'].includes(codigo) && <label className="projeto-form__campo">{codigo === 'RF13' ? 'ID do docente' : 'ID da agência'}<input name="id" type="number" min="1" max="4294967295" required/></label>}
         {['RF14','RF15'].includes(codigo) && <label className="projeto-form__campo">Código do projeto<input name="codigo" maxLength={20} required/></label>}
         {codigo === 'RF18' && <>
@@ -399,13 +446,14 @@ function RelatoriosApi({ auditoria, perfil }) {
       </div>
       <button className="primario">Executar consulta</button>
     </form>}
-    {(auditoria || caminho) && <section className="cartao">
-      {!dados ? <Estado consulta={consulta}/> : !dados.length ? <p role="status">Nenhum registro encontrado.</p>
-        : <div className="tabela" tabIndex={0} role="region" aria-label="Resultados"><table>
-          <thead><tr>{Object.keys(dados[0]).map(c => <th scope="col" key={c}>{c}</th>)}</tr></thead>
-          <tbody>{dados.map((item,i) => <tr key={i}>{Object.entries(item).map(([c,v]) => <td key={c}>{v ?? 'Em aberto'}</td>)}</tr>)}</tbody>
-        </table></div>}
-    </section>}
+    {(auditoria || caminho) ? <section aria-label={auditoria ? 'Eventos de auditoria' : 'Resultado da consulta'}>
+      {!linhas ? <Estado consulta={consulta}/> : !linhas.length ? <p className="cartao" role="status">Nenhum registro encontrado.</p>
+        : <><p className="pesquisa__total" role="status">{linhas.length} {linhas.length === 1 ? 'registro encontrado' : 'registros encontrados'}</p>
+          <div className="tabela pesquisa__tabela" tabIndex={0} role="region" aria-label="Resultados"><table>
+            <thead><tr>{Object.keys(linhas[0]).map(c => <th scope="col" key={c}>{c}</th>)}</tr></thead>
+            <tbody>{linhas.map((item,i) => <tr key={item.ID ?? i}>{Object.entries(item).map(([c,v]) => <td key={c}>{v ?? 'Em aberto'}</td>)}</tr>)}</tbody>
+          </table></div></>}
+    </section> : <p className="pesquisa__total">Selecione a consulta e execute para ver os resultados.</p>}
   </main>
 }
 
@@ -416,6 +464,8 @@ function CadastrosApi({ modulo, admin }) {
   const [registro, setRegistro] = useState(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [ordem, setOrdem] = useState('nome')
   function abrir(item) { setErro(''); setRegistro(item) }
   async function gravar(method, id, dados) {
     setErro('')
@@ -427,9 +477,29 @@ function CadastrosApi({ modulo, admin }) {
     } catch (falha) { setErro(falha.message) }
     finally { setOcupado(false) }
   }
-  return <main className="conteudo"><h1>{agencia ? 'Agências' : 'Participantes'}</h1>
+  if (!agencia && !registro && consulta.json) return <main className="conteudo">
     {erro && <p role="alert">{erro}</p>}
-    {registro ? <form className="cartao projeto-form" onSubmit={e => {
+    <ListaParticipantes dados={consulta.json.dados} admin={admin} ocupado={ocupado} abrir={abrir} excluir={item => {
+      if (window.confirm('Excluir o cadastro de ' + item.nome + '?')) gravar('DELETE', item.id)
+    }}/>
+  </main>
+  const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
+  const termo = normalizar(busca.trim())
+  const agencias = (consulta.json?.dados ?? []).filter(item =>
+    agencia && [item.nome, item.sigla].some(campo => normalizar(campo).includes(termo)))
+    .sort((a, b) => a[ordem].localeCompare(b[ordem], 'pt-BR'))
+  const titulo = agencia ? 'Agências' : 'Participantes'
+  const tituloFormulario = registro?.id ? (agencia ? 'Editar agência' : 'Editar participante')
+    : (agencia ? 'Nova agência' : 'Novo participante')
+  return <main className="conteudo">
+    <div className="pesquisa__cabecalho">
+      <h1>{registro ? tituloFormulario : titulo}</h1>
+      {agencia && admin && !registro && <button className="primario" disabled={ocupado} onClick={() => abrir({})}>
+        <IconPlus size={18} aria-hidden="true"/>Novo cadastro
+      </button>}
+    </div>
+    {erro && <p role="alert">{erro}</p>}
+    {registro ? <form key={registro.id ?? 'novo'} className="cartao projeto-form" onSubmit={e => {
       e.preventDefault()
       gravar(registro.id ? 'PATCH' : 'POST', registro.id, Object.fromEntries(new FormData(e.currentTarget)))
     }}><fieldset disabled={ocupado} className="projeto-form__campos">
@@ -441,29 +511,36 @@ function CadastrosApi({ modulo, admin }) {
           <option value="">Selecione</option><option value="DOCENTE">Docente</option><option value="DISCENTE">Discente</option><option value="TECNICO">Técnico</option>
         </select></label>
       </>}
-      <button type="button" onClick={() => abrir(null)}>Cancelar</button><button className="primario">Salvar</button>
-    </fieldset></form> : <section className="cartao">
-      {admin && <button onClick={() => abrir({})}>Novo cadastro</button>}
-      {consulta.json ? consulta.json.dados.length ? <ul>{consulta.json.dados.map(item => <li key={item.id}>
-        <strong>{item.nome}</strong> · {agencia ? item.sigla : item.emailInstitucional}
-        {!agencia && <> · {item.tipo}{item.cpf && ' · ' + item.cpf}</>}
-        {admin && <div className="abas">
-          <button disabled={ocupado} onClick={() => abrir(item)}>Editar</button>
-          {!agencia && <button disabled={ocupado} onClick={() => {
-            if (window.confirm('Excluir o cadastro de ' + item.nome + '?')) gravar('DELETE', item.id)
-          }}>Excluir</button>}
-        </div>}
-      </li>)}</ul> : <p>Nenhum cadastro encontrado.</p> : <Estado consulta={consulta}/>}
-    </section>}
+      <div className="projeto-form__acoes">
+        <button type="button" onClick={() => abrir(null)}>Cancelar</button><button className="primario">Salvar</button>
+      </div>
+    </fieldset></form> : !consulta.json ? <Estado consulta={consulta}/> : <>
+      <div className="pesquisa__filtros">
+        <label>Buscar agências<input type="search" value={busca} placeholder="Nome ou sigla" onChange={e => setBusca(e.target.value)}/></label>
+        <label>Ordenar por<select value={ordem} onChange={e => setOrdem(e.target.value)}>
+          <option value="nome">Nome</option><option value="sigla">Sigla</option>
+        </select></label>
+      </div>
+      <p className="pesquisa__total" role="status">{agencias.length} {agencias.length === 1 ? 'agência encontrada' : 'agências encontradas'}</p>
+      {agencias.length ? <div className="tabela pesquisa__tabela" role="region" aria-label="Resultados de agências" tabIndex={0}>
+        <table><thead><tr><th scope="col">Sigla</th><th scope="col">Agência</th>{admin && <th scope="col">Ações</th>}</tr></thead>
+          <tbody>{agencias.map(item => <tr key={item.id}>
+            <td>{item.sigla}</td><th scope="row">{item.nome}</th>
+            {admin && <td><button disabled={ocupado} onClick={() => abrir(item)}>Editar</button></td>}
+          </tr>)}</tbody>
+        </table>
+      </div> : <p className="cartao">{termo ? 'Nenhuma agência encontrada para essa busca.' : 'Nenhuma agência cadastrada.'}</p>}
+    </>}
   </main>
 }
 
 function Lista({resposta, abrir, paginar}) {
   const {dados, paginacao:{pagina,tamanho,total}} = resposta
-  if (!dados.length) return <p>Nenhum projeto encontrado.</p>
-  return <><div className="tabela"><table><thead><tr><th>Código</th><th>Título</th><th>Coordenação</th><th>Situação</th></tr></thead>
+  if (!dados.length) return <p className="cartao" role="status">Nenhum projeto encontrado.</p>
+  return <><p className="pesquisa__total" role="status">{total} {total === 1 ? 'projeto encontrado' : 'projetos encontrados'}</p>
+    <div className="tabela pesquisa__tabela" role="region" aria-label="Resultados de projetos" tabIndex={0}><table><thead><tr><th scope="col">Código</th><th scope="col">Título</th><th scope="col">Coordenação</th><th scope="col">Situação</th></tr></thead>
     <tbody>{dados.map(p => <tr key={p.idProjeto}><td>{p.codigo}</td><td><button className="link" onClick={() => abrir(p.codigo)}>{p.titulo}</button></td>
-    <td>{p.coordenador}</td><td>{situacoes[p.situacao]}</td></tr>)}</tbody></table></div>
+    <td>{p.coordenador}</td><td><span className="pesquisa__situacao" data-situacao={p.situacao}>{situacoes[p.situacao]}</span></td></tr>)}</tbody></table></div>
     {total > tamanho && <div className="paginacao"><button disabled={pagina<=1} onClick={() => paginar(pagina-1)}>Anterior</button>
     <span>Página {pagina}</span><button disabled={pagina*tamanho>=total} onClick={() => paginar(pagina+1)}>Próxima</button></div>}</>
 }
