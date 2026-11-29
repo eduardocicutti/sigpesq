@@ -38,3 +38,13 @@ Thumbs.db
 /DESIGN.md
 /.impeccable/
 /referencias/
+/audit/
+/resolution/
+/output/
+/docs/*
+!/docs/fontes/
+!/docs/fontes/Case_SIGPesq.pdf
+*.md
+!/README.md
+!/backend/README.md
+!/frontend/README.md

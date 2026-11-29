@@ -75,7 +75,6 @@ Os relacionamentos devem representar participantes em vários projetos, financia
 | Enunciado do trabalho | [Case_SIGPesq.pdf](docs/fontes/Case_SIGPesq.pdf) |
 | Instalação da API e do MySQL | [Guia do backend](backend/README.md) |
 | Modo conectado, demonstração e testes | [Guia do frontend](frontend/README.md) |
-| Esquema, entrega acadêmica e roteiro da banca | [Entrega e rastreabilidade](docs/ENTREGA.md) |
 
 O modo conectado reúne sessão, painel, projetos e equipes, participantes, agências, financiamentos, produções, consultas e auditoria. A demonstração em memória é uma opção separada.
 

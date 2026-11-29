@@ -27,7 +27,7 @@ O comando `npm run dev` abre o modo conectado. Use `npm run dev:demo` para a dem
 
 Para usar o MySQL, prepare e inicie a API no diretório `backend/`. O navegador acessa `/api/v1` na própria origem. No desenvolvimento o Vite encaminha essas chamadas para `127.0.0.1:3001`. Use a mesma origem configurada em `FRONTEND_ORIGIN` no backend. Em hospedagem, configure um proxy para esse caminho.
 
-O modo integrado oferece sessão, painel, projetos e equipes, cadastros, financiamentos, produções, consultas e auditoria. A identidade e o perfil vêm da sessão do servidor. Consulte a [matriz de entrega](../docs/ENTREGA.md) para os fluxos e os papéis de cada perfil.
+O modo integrado oferece sessão, painel, projetos e equipes, cadastros, financiamentos, produções, consultas e auditoria. A identidade e o perfil vêm da sessão do servidor.
 
 O teste de navegador integrado requer Firefox e uma API em execução com banco **descartável**. Configure `FRONTEND_ORIGIN=http://127.0.0.1:5191` na API e `VITE_MODO=api`, `TESTE_API_LOGIN` e `TESTE_API_SENHA` no ambiente do teste. Use uma conta administrativa da base de testes. Execute `node teste-navegador.mjs` na pasta frontend. O roteiro usa o painel, cria e edita um projeto, confere a equipe, recarrega a página e encerra a sessão.
 
@@ -39,6 +39,18 @@ O Administrador mantém financiamentos e associações com projetos. O Gestor po
 
 Consultas e relatórios respeitam o perfil. O painel exibe projetos próximos do término e atalhos disponíveis. A Auditoria é de leitura, exclusiva do Administrador, e lista as ações de gravação bem-sucedidas da demonstração.
 
-As alterações da demonstração ficam em memória e são descartadas ao recarregar a página. O contrato da API é um documento interno em `../docs/planejamento/02-CONTRATO-API-INICIAL.md`. Essa pasta fica fora do versionamento. A integração com o MySQL depende da validação do esquema, da sessão e das permissões no servidor.
+As alterações da demonstração ficam em memória e são descartadas ao recarregar a página. Use o modo conectado para persistir dados no MySQL.
 
 Para testar os serviços, execute `node --test`. Com Firefox instalado, execute `node teste-navegador.mjs` na pasta frontend para verificar login, navegação por perfil, largura das páginas, controle da senha pelo teclado, cadastro de projeto e acesso à auditoria. O teste usa dados em memória e as larguras de 360, 768 e 1440 px.
+
+## Interface
+
+Depois de atualizar o repositório, rode `npm.cmd ci --include=dev` de novo: a interface usa GSAP, os ícones Tabler e as fontes IBM Plex, todos instalados pelo npm.
+
+- **Cores e medidas:** ficam no topo de `src/sigpesq.css`, como variáveis (`--cor-primaria`, `--raio-painel` etc.). O tema escuro segue o sistema operacional e só troca essas variáveis.
+- **Botões:** sem classe é o botão comum. `primario` é a ação principal da tela (uma por área), `perigo` serve para excluir, `fantasma` para ações discretas como "Voltar" e `link` para texto clicável em tabelas e listas.
+- **Blocos:** `cartao` agrupa tabela, formulário ou dados de um registro. `acoes` é uma linha de botões, e `acoes__fim` empurra os botões para a direita. `barra-lista` junta filtros e o botão de cadastro.
+- **Mensagens:** `aviso aviso--sucesso`, `aviso aviso--erro` e `aviso aviso--alerta`. Use `vazio` para listas sem registros e `carregando` para o estado de carregamento.
+- **Formulários:** continuam com `projeto-form`, `projeto-form__campos` e `projeto-form__campo`, em `src/projetos-form.css`.
+- **Ícones:** importe de `@tabler/icons-react`, por exemplo `<IconPlus size={16} stroke={1.8} aria-hidden="true" />`.
+- **Animação:** só a entrada de cada tela, em `src/animacoes.js`. Ela respeita a opção de reduzir movimento do sistema.

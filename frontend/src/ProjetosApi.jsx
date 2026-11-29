@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react'
+import {
+  IconBuildingBank, IconCoins, IconEye, IconEyeOff, IconFlask2, IconFolders,
+  IconHistory, IconLayoutDashboard, IconLogout, IconMenu2, IconReportAnalytics,
+  IconUsers, IconX,
+} from '@tabler/icons-react'
 import ProjetoForm from './ProjetoForm.jsx'
 import { requisicao } from './services/api.js'
 import { CampoCpf, CampoValor } from './Campos.jsx'
@@ -8,6 +13,21 @@ import './sigpesq.css'
 
 const caminhoAtual = () => location.pathname + location.search
 const dataLocal = data => data ? data.split('-').reverse().join('/') : 'Em aberto'
+
+const destinos = [
+  ['/', 'Painel', IconLayoutDashboard],
+  ['/projetos', 'Projetos', IconFolders],
+  ['/participantes', 'Participantes', IconUsers],
+  ['/agencias', 'Agências', IconBuildingBank],
+  ['/consultas', 'Consultas', IconReportAnalytics],
+  ['/producoes', 'Produções', IconFlask2],
+  ['/financiamentos', 'Financiamentos', IconCoins, ['Administrador','Gestor']],
+  ['/auditoria', 'Auditoria', IconHistory, ['Administrador']],
+]
+
+function Marca() {
+  return <><span className="marca__simbolo" aria-hidden="true"><IconFlask2 size={16} stroke={2}/></span>SIGPesq</>
+}
 
 function useConsulta(caminho) {
   const [resultado, setResultado] = useState(null)
@@ -46,15 +66,15 @@ function Login({ entrar }) {
     catch (falha) { setErro(falha.message) }
     finally { setOcupado(false) }
   }
-  return <main className="acesso"><form className="cartao entrada" onSubmit={autenticar}>
-    <h1>Entrar no SIGPesq</h1>
-    <label htmlFor="login">Login</label><input id="login" name="login" autoComplete="username" maxLength={40} required />
-    <label htmlFor="senha">Senha</label><div className="campo-senha">
+  return <main className="acesso"><span className="marca"><Marca/></span><form className="cartao entrada" onSubmit={autenticar}>
+    <div className="entrada__intro"><h1>Entrar no SIGPesq</h1><p>Acesse com sua conta para consultar ou gerenciar projetos de pesquisa.</p></div>
+    <div className="campo"><label htmlFor="login">Login</label><input id="login" name="login" autoComplete="username" maxLength={40} required /></div>
+    <div className="campo"><label htmlFor="senha">Senha</label><div className="campo-senha">
       <input id="senha" name="senha" type={visivel ? 'text' : 'password'} autoComplete="current-password" required />
       <button type="button" aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'} aria-controls="senha" onClick={() => setVisivel(!visivel)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{visivel && <path d="m3 3 18 18"/>}</svg>
-      </button></div>
-    {erro && <p role="alert">{erro}</p>}<button className="primario" disabled={ocupado}>Entrar</button>
+        {visivel ? <IconEyeOff size={18} aria-hidden="true"/> : <IconEye size={18} aria-hidden="true"/>}
+      </button></div></div>
+    {erro && <p className="aviso aviso--erro" role="alert">{erro}</p>}<button className="primario" disabled={ocupado}>Entrar</button>
   </form></main>
 }
 
@@ -79,6 +99,7 @@ export default function ProjetosApi() {
 }
 
 function AreaProjetos({ usuario, sair }) {
+  const [menuAberto, setMenuAberto] = useState(false)
   const [rota, setRota] = useState(caminhoAtual)
   const [erro, setErro] = useState('')
   useEffect(() => {
@@ -87,6 +108,7 @@ function AreaProjetos({ usuario, sair }) {
     return () => window.removeEventListener('popstate', voltar)
   }, [])
   function navegar(destino) {
+    setMenuAberto(false)
     history.pushState(null,'',destino)
     setRota(caminhoAtual())
   }
@@ -111,18 +133,27 @@ function AreaProjetos({ usuario, sair }) {
   const podeEditar = coordena || usuario.perfil === 'Administrador'
   const params = new URLSearchParams(query)
   const titulo = lista ? 'Projetos' : novo ? 'Novo projeto' : detalhe ? 'Detalhes do projeto' : 'Página indisponível'
-  return <><header className="topo"><button className="marca" onClick={() => navegar('/projetos')}>SIGPesq</button>
-    <span className="identidade">{usuario.login} · {usuario.perfil}</span><button onClick={encerrar}>Sair</button></header>
-    <div className="estrutura"><nav aria-label="Navegação principal">
-      <button aria-current={painel ? 'page' : undefined} onClick={() => navegar('/')}>Painel</button>
-      <button aria-current={lista || novo || detalhe ? 'page' : undefined} onClick={() => navegar('/projetos')}>Projetos</button>
-      <button aria-current={cadastro === 'participantes' ? 'page' : undefined} onClick={() => navegar('/participantes')}>Participantes</button>
-      <button aria-current={cadastro === 'agencias' ? 'page' : undefined} onClick={() => navegar('/agencias')}>Agências</button>
-      <button aria-current={path === '/consultas' ? 'page' : undefined} onClick={() => navegar('/consultas')}>Consultas</button>
-      <button onClick={() => navegar('/producoes')}>Produções</button>
-      {['Administrador','Gestor'].includes(usuario.perfil) && <button onClick={() => navegar('/financiamentos')}>Financiamentos</button>}
-      {usuario.perfil === 'Administrador' && <button aria-current={path === '/auditoria' ? 'page' : undefined} onClick={() => navegar('/auditoria')}>Auditoria</button>}
-    </nav>
+  const atual = painel ? '/' : lista || novo || detalhe ? '/projetos' : path
+  const nome = usuario.nomeParticipante || usuario.login
+  const iniciais = nome.split(/[.\s]+/).filter(Boolean).slice(0,2).map(p => p[0].toUpperCase()).join('')
+  return <div className="app" data-menu={menuAberto ? 'aberto' : undefined} onKeyDown={evento => {
+    if (evento.key === 'Escape') setMenuAberto(false)
+  }}>
+    <header className="barra-movel">
+      <button className="botao-icone" aria-label="Abrir menu" aria-controls="menu-lateral" aria-expanded={menuAberto} onClick={() => setMenuAberto(true)}><IconMenu2 size={20} aria-hidden="true"/></button>
+      <span className="marca"><Marca/></span>
+    </header>
+    <aside id="menu-lateral" className="lateral"><div className="lateral__topo">
+      <button className="marca" onClick={() => navegar('/')}><Marca/></button>
+      <button className="botao-icone lateral__fechar" aria-label="Fechar menu" onClick={() => setMenuAberto(false)}><IconX size={20} aria-hidden="true"/></button>
+    </div><nav aria-label="Navegação principal"><div className="menu__grupo">
+      {destinos.filter(([, , , perfis]) => !perfis || perfis.includes(usuario.perfil)).map(([url, rotulo, Icone]) =>
+        <button key={url} aria-current={atual === url ? 'page' : undefined} onClick={() => navegar(url)}><Icone size={18} stroke={1.6} aria-hidden="true"/>{rotulo}</button>)}
+    </div></nav><div className="usuario">
+      <span className="usuario__iniciais" aria-hidden="true">{iniciais}</span>
+      <div className="usuario__dados"><p className="usuario__nome">{nome}</p><p className="usuario__perfil">{usuario.perfil}</p></div>
+      <button className="botao-icone" onClick={encerrar} aria-label="Sair" title="Sair"><IconLogout size={18} aria-hidden="true"/><span hidden>Sair</span></button>
+    </div></aside><div className="cortina" aria-hidden="true" onClick={() => setMenuAberto(false)}/>
     {painel ? <PainelApi usuario={usuario} navegar={navegar}/> :
     path === '/producoes' ? <ProducoesApi usuario={usuario}/> :
     path === '/financiamentos' ? <FinanciamentosApi admin={usuario.perfil === 'Administrador'}/> :
@@ -165,7 +196,7 @@ function AreaProjetos({ usuario, sair }) {
         </> :
       <p role="alert">{novo ? 'Seu perfil não pode cadastrar projetos.' : 'Esta página não está disponível no modo integrado.'}</p>}
     {!lista && !novo && <button onClick={() => navegar('/projetos')}>Voltar aos projetos</button>}
-    </main>}</div></>
+    </main>}</div>
 }
 
 function PainelApi({usuario,navegar}) {
@@ -178,14 +209,14 @@ function PainelApi({usuario,navegar}) {
       {['Administrador','Coordenador'].includes(usuario.perfil) && <button className="primario" onClick={() => navegar('/projetos/novo')}>Novo projeto</button>}
     </div>
     {!dados ? <Estado consulta={consulta}/> : <>
-      <section className="cartao"><h2>Projetos por situação</h2>
-        <dl className="dados">{Object.entries(situacoes).map(([codigo,rotulo]) => <div key={codigo}>
-          <dt>{rotulo}</dt><dd>{dados.situacoes[codigo] ?? 0}</dd>
-        </div>)}</dl>
+      <section aria-labelledby="projetos-por-situacao"><h2 id="projetos-por-situacao">Projetos por situação</h2>
+        <div className="resumo">{Object.entries(situacoes).map(([codigo,rotulo]) => <div key={codigo}>
+          <span>{rotulo}</span><strong>{dados.situacoes[codigo] ?? 0}</strong>
+        </div>)}</div>
       </section>
       <section className="cartao"><h2>Próximos términos</h2><p>Até 10 projetos em andamento com término previsto nos próximos 90 dias.</p>
-        {!dados.proximos.length ? <p>Nenhum projeto nesse período.</p> : <ul>{dados.proximos.map(p => <li key={p.idProjeto}>
-          <button className="link" onClick={() => navegar('/projetos/' + encodeURIComponent(p.codigo))}>{p.titulo}</button> · {dataLocal(p.dataTermino)}
+        {!dados.proximos.length ? <p className="vazio">Nenhum projeto nesse período.</p> : <ul className="lista">{dados.proximos.map(p => <li key={p.idProjeto}>
+          <button className="link" onClick={() => navegar('/projetos/' + encodeURIComponent(p.codigo))}>{p.titulo}</button><span className="lista__meta">{dataLocal(p.dataTermino)}</span>
         </li>)}</ul>}
       </section>
     </>}
